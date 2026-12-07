@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift Handover Board</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: 2rem auto; padding: 0 1rem; }
+  form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+  input, select, button { padding: 0.5rem; font-size: 1rem; }
+  ul { padding: 0; list-style: none; }
+  li { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid #ddd; }
+  .high { color: #c0392b; font-weight: bold; }
+  .done span { text-decoration: line-through; color: #888; }
+</style>
+</head>
+<body>
+<h1>Shift Handover Board</h1>
+<form id="taskForm">
+  <input id="title" placeholder="Task" required>
+  <input id="person" placeholder="Who?">
+  <select id="priority">
+    <option value="normal">Normal</option>
+    <option value="high">High</option>
+    <option value="low">Low</option>
+  </select>
+  <button type="submit">Add</button>
+</form>
+<label><input type="checkbox" id="onlyOpen"> Show open tasks only</label>
+<ul id="list"></ul>
+
+<script>
+// Load saved tasks from the browser, or start with an empty list
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+function save() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function render() {
+  const list = document.getElementById("list");
+  const onlyOpen = document.getElementById("onlyOpen").checked;
+  list.innerHTML = "";
+
+  tasks.forEach((task, index) => {
+    if (onlyOpen && task.done) return;
+
+    const li = document.createElement("li");
+    if (task.done) li.className = "done";
+
+    const span = document.createElement("span");
+    span.className = task.priority;
+    span.textContent = task.title + " - " + (task.person || "unassigned") + " [" + task.priority + "]";
+
+    const doneBtn = document.createElement("button");
+    doneBtn.textContent = task.done ? "Undo" : "Done";
+    doneBtn.onclick = () => { task.done = !task.done; save(); render(); };
+
+    const delBtn = document.createElement("button");
+    delBtn.textContent = "Delete";
+    delBtn.onclick = () => { tasks.splice(index, 1); save(); render(); };
+
+    const buttons = document.createElement("div");
+    buttons.append(doneBtn, delBtn);
+    li.append(span, buttons);
+    list.append(li);
+  });
+}
+
+document.getElementById("taskForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  tasks.push({
+    title: document.getElementById("title").value,
+    person: document.getElementById("person").value,
+    priority: document.getElementById("priority").value,
+    done: false
+  });
+  save();
+  e.target.reset();
+  render();
+});
+
+document.getElementById("onlyOpen").addEventListener("change", render);
+render();
+</script>
+</body>
+</html>
